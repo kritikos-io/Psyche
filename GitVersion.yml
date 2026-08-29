@@ -1,0 +1,19 @@
+workflow: GitHubFlow/v1
+mode: ContinuousDelivery
+tag-prefix: '[vV]?'
+ignore:
+  paths:
+  - ^(?!src\/|Directory\.Packages\.props|GitVersion.yml).*
+branches:
+  main:
+    mode: ContinuousDeployment
+  feature:
+    mode: ContinuousDelivery
+    regex: ^(features?|hotfix(es)?)[\/-](?<BranchName>.+)
+    source-branches:
+    - main
+
+prevent-increment:
+  of-merged-branch: true
+  when-branch-merged: true
+  when-current-commit-tagged: true

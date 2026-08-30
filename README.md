@@ -35,10 +35,13 @@ sequenceDiagram
 ## Getting Started
 
 1. Run Psyche next to Traefik:
+
    ```bash
    docker compose up -d psyche
    ```
-1. Point a `forwardAuth` middleware at it, declaring which group the protected service requires:
+
+2. Point a `forwardAuth` middleware at it, declaring which group the protected service requires:
+
    ```yaml
    http:
      middlewares:
@@ -51,7 +54,9 @@ sequenceDiagram
              - X-Forwarded-Email
              - X-Forwarded-Groups
    ```
-1. Attach the middleware to a router:
+
+3. Attach the middleware to a router:
+
    ```yaml
    labels:
      - "traefik.http.routers.jellyfin.middlewares=psyche-media@file"

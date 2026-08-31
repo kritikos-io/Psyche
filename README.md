@@ -166,7 +166,6 @@ Every setting binds from `appsettings.json` and is overridable by environment va
 | `Psyche:CookieDomain` | `Psyche__CookieDomain` | `null` | Domain the session cookie is scoped to. Required unless `Psyche:AllowedHosts` contains exactly the host of `Psyche:PublicOrigin`, and it must be a parent domain of every allowed host. |
 | `Psyche:SessionLifetime` | `Psyche__SessionLifetime` | `08:00:00` | How long an authenticated session remains valid. |
 | `Psyche:DataProtectionKeyPath` | `Psyche__DataProtectionKeyPath` | `null` | Directory holding the persisted data-protection key ring. When unset the key ring is ephemeral and every restart invalidates every session; this is logged at startup. |
-| `Psyche:ClockSkew` | `Psyche__ClockSkew` | `00:01:00` | Clock skew tolerated when validating bearer tokens. |
 
 > [!IMPORTANT]
 > The settings marked _placeholder_ carry values in `appsettings.json` that exist solely so `dotnet build` can start the host long enough to emit the OpenAPI document. They resolve to nothing: the hostnames sit under the reserved `.invalid` TLD and the trusted proxy is a documentation-only address from [RFC 5737]. Every deployment must override all six. A deployment that does not override them starts, but denies every request — its callers are untrusted, its forwarded hosts disallowed, and its authority undiscoverable — so the failure surfaces in the logs rather than at startup.

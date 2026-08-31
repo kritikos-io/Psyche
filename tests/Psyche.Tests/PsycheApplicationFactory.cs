@@ -113,6 +113,5 @@ public sealed class PsycheApplicationFactory : WebApplicationFactory<Program>
     ["Psyche:CookieName"] = CookieName,
     ["Psyche:CookieDomain"] = CookieDomain,
     ["Psyche:SessionLifetime"] = "08:00:00",
-    ["Psyche:ClockSkew"] = "00:01:00",
   };
 }

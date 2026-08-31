@@ -118,6 +118,9 @@ builder.Services.AddOptions<OpenIdConnectOptions>(OpenIdConnectDefaults.Authenti
     oidc.MapInboundClaims = false;
     oidc.TokenValidationParameters.ValidAlgorithms = signingAlgorithms;
 
+    // Zero, not the library's 5-minute default, which would accept an identity token that long expired.
+    oidc.TokenValidationParameters.ClockSkew = TimeSpan.Zero;
+
     // Bounds the amplification an unknown kid can cause against the authority's JWKS endpoint.
     oidc.AutomaticRefreshInterval = TimeSpan.FromHours(12);
     oidc.RefreshInterval = TimeSpan.FromMinutes(5);
@@ -237,7 +240,9 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
       ValidAudience = psyche.Audience,
       RequireSignedTokens = true,
       RequireExpirationTime = true,
-      ClockSkew = psyche.ClockSkew,
+
+      // Zero, not the library's 5-minute default, which would extend every token's life by that much.
+      ClockSkew = TimeSpan.Zero,
       ValidAlgorithms = signingAlgorithms,
     };
   });

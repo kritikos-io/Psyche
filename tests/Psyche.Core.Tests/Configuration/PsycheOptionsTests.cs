@@ -287,24 +287,6 @@ public class PsycheOptionsTests
     await AssertFailsOn(options, nameof(PsycheOptions.SessionLifetime));
   }
 
-  [Test]
-  public async Task Validate_NegativeClockSkew_ReportsAFailure()
-  {
-    var options = CreateValid();
-    options.ClockSkew = TimeSpan.FromSeconds(-1);
-
-    await AssertFailsOn(options, nameof(PsycheOptions.ClockSkew));
-  }
-
-  [Test]
-  public async Task Validate_ZeroClockSkew_ReportsNoFailure()
-  {
-    var options = CreateValid();
-    options.ClockSkew = TimeSpan.Zero;
-
-    await AssertNoFailure(options);
-  }
-
   private static async Task AssertFailsOn(PsycheOptions options, string member)
   {
     var failures = options.Validate(new ValidationContext(options)).ToList();

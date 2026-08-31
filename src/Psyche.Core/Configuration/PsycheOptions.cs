@@ -120,11 +120,6 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
   /// </summary>
   public string? DataProtectionKeyPath { get; set; }
 
-  /// <summary>
-  /// Gets or sets the clock skew tolerated when validating bearer tokens.
-  /// </summary>
-  public TimeSpan ClockSkew { get; set; } = TimeSpan.FromSeconds(60);
-
   /// <inheritdoc />
   public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
   {
@@ -176,13 +171,6 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
       results.Add(new ValidationResult(
         $"{nameof(SessionLifetime)} must be greater than zero.",
         [nameof(SessionLifetime)]));
-    }
-
-    if (ClockSkew < TimeSpan.Zero)
-    {
-      results.Add(new ValidationResult(
-        $"{nameof(ClockSkew)} must not be negative.",
-        [nameof(ClockSkew)]));
     }
 
     return results;

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Kritikos.Extensions.Options" />
+  </ItemGroup>
+
+  <ItemGroup Label="Internals">
+    <!-- PsycheLog is the single redaction choke point; the web host raises its startup and decision events. -->
+    <InternalsVisibleTo Include="Kritikos.Psyche" />
+    <InternalsVisibleToSuffix Include=".Tests" />
+  </ItemGroup>
+
+</Project>

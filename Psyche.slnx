@@ -9,6 +9,7 @@
     <File Path=".gitignore" />
     <File Path=".globalconfig" />
     <File Path=".runsettings" />
+    <File Path="compose.yaml" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
@@ -21,8 +22,12 @@
   </Folder>
   <Folder Name="/src/">
     <File Path="src\Directory.Build.props" />
+    <Project Path="src\Psyche.Core\Psyche.Core.csproj" />
+    <Project Path="src\Psyche\Psyche.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests\Directory.Build.props" />
+    <Project Path="tests\Psyche.Core.Tests\Psyche.Core.Tests.csproj" />
+    <Project Path="tests\Psyche.Tests\Psyche.Tests.csproj" />
   </Folder>
 </Solution>

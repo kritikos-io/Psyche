@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>559e7477-f950-45cf-b1e6-3bd9478efb10</UserSecretsId>
+    <!-- Build-time document generation starts the host, which AddOptionsDefinition validates on
+         start; a bare `dotnet build` therefore has no valid Psyche configuration to start against.
+         Committing one would defeat the fail-fast guarantee, so the document is produced at run time
+         instead. The Dockerfile's openapi-lint stage already degrades to a skip when absent. -->
+    <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Kritikos.Extensions.Options.DependencyInjection" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Psyche.Core\Psyche.Core.csproj" />
+  </ItemGroup>
+
+</Project>

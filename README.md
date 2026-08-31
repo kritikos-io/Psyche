@@ -150,23 +150,26 @@ Every setting binds from `appsettings.json` and is overridable by environment va
 
 | Setting | Environment variable | Default | Description |
 | --- | --- | --- | --- |
-| `Psyche:Authority` | `Psyche__Authority` | _required_ | OpenID Connect authority backing both the bearer and the interactive flows. Must be HTTPS, unless it targets a loopback address. |
-| `Psyche:PublicOrigin` | `Psyche__PublicOrigin` | _required_ | Psyche's own externally reachable origin. A bare origin carrying neither path nor query; its host must appear in `Psyche:AllowedHosts`. |
-| `Psyche:ClientId` | `Psyche__ClientId` | _required_ | Client identifier used for the interactive redirect flow. |
-| `Psyche:ClientSecret` | `Psyche__ClientSecret` | _required_ | Client secret for the interactive redirect flow. Supply it from the environment or a secret store; never commit it. |
+| `Psyche:Authority` | `Psyche__Authority` | _placeholder_ | OpenID Connect authority backing both the bearer and the interactive flows. Must be HTTPS, unless it targets a loopback address. |
+| `Psyche:PublicOrigin` | `Psyche__PublicOrigin` | _placeholder_ | Psyche's own externally reachable origin. A bare origin carrying neither path nor query; its host must appear in `Psyche:AllowedHosts`. |
+| `Psyche:ClientId` | `Psyche__ClientId` | _placeholder_ | Client identifier used for the interactive redirect flow. |
+| `Psyche:ClientSecret` | `Psyche__ClientSecret` | _placeholder_ | Client secret for the interactive redirect flow. Supply it from the environment or a secret store; never commit it. |
 | `Psyche:Audience` | `Psyche__Audience` | `null` | Audience expected on bearer tokens. When unset, audience validation is **disabled** and every token the authority issued is accepted; this is logged at startup. |
 | `Psyche:Scopes` | `Psyche__Scopes__0` | `[]` | Scopes requested in addition to `openid`, `profile`, and `email`. |
 | `Psyche:GroupsClaim` | `Psyche__GroupsClaim` | `groups` | Claim type inspected for group membership. |
 | `Psyche:NameClaim` | `Psyche__NameClaim` | `preferred_username` | Claim projected into `X-Forwarded-User`. |
 | `Psyche:EmailClaim` | `Psyche__EmailClaim` | `email` | Claim projected into `X-Forwarded-Email`. |
-| `Psyche:AllowedHosts` | `Psyche__AllowedHosts__0` | _required, at least one_ | Bare hostnames Psyche is willing to reconstruct a return URL for. A forwarded host outside this list is denied. |
+| `Psyche:AllowedHosts` | `Psyche__AllowedHosts__0` | _placeholder, at least one_ | Bare hostnames Psyche is willing to reconstruct a return URL for. A forwarded host outside this list is denied. |
 | `Psyche:DefaultReturnUrl` | `Psyche__DefaultReturnUrl` | `null` | Landing URL used when a return URL cannot be reconstructed or fails validation. Its host must be listed in `Psyche:AllowedHosts`. When unset, that case is a `403`. |
-| `Psyche:TrustedProxies` | `Psyche__TrustedProxies__0` | _required, at least one_ | Addresses or CIDR ranges permitted to call the verification endpoint, matched against the connection's remote address. |
+| `Psyche:TrustedProxies` | `Psyche__TrustedProxies__0` | _placeholder, at least one_ | Addresses or CIDR ranges permitted to call the verification endpoint, matched against the connection's remote address. |
 | `Psyche:CookieName` | `Psyche__CookieName` | `__Secure-Psyche.Session` | Name of the session cookie. |
 | `Psyche:CookieDomain` | `Psyche__CookieDomain` | `null` | Domain the session cookie is scoped to. Required unless `Psyche:AllowedHosts` contains exactly the host of `Psyche:PublicOrigin`, and it must be a parent domain of every allowed host. |
 | `Psyche:SessionLifetime` | `Psyche__SessionLifetime` | `08:00:00` | How long an authenticated session remains valid. |
 | `Psyche:DataProtectionKeyPath` | `Psyche__DataProtectionKeyPath` | `null` | Directory holding the persisted data-protection key ring. When unset the key ring is ephemeral and every restart invalidates every session; this is logged at startup. |
 | `Psyche:ClockSkew` | `Psyche__ClockSkew` | `00:01:00` | Clock skew tolerated when validating bearer tokens. |
+
+> [!IMPORTANT]
+> The settings marked _placeholder_ carry values in `appsettings.json` that exist solely so `dotnet build` can start the host long enough to emit the OpenAPI document. They resolve to nothing: the hostnames sit under the reserved `.invalid` TLD and the trusted proxy is a documentation-only address from [RFC 5737]. Every deployment must override all six. A deployment that does not override them starts, but denies every request — its callers are untrusted, its forwarded hosts disallowed, and its authority undiscoverable — so the failure surfaces in the logs rather than at startup.
 
 > [!IMPORTANT]
 > `Psyche:CookieDomain` is the key whose omission produces an infinite redirect loop rather than an error: the session cookie is written on the host of `Psyche:PublicOrigin` yet must be presented on the host of every protected service. Startup validation enforces it, so a misconfiguration fails fast instead of looping in a browser.
@@ -201,6 +204,7 @@ A multi-stage Dockerfile lives in [docker/Dockerfile](./docker/Dockerfile), and 
 
 [ForwardAuth]: https://doc.traefik.io/traefik/middlewares/http/forwardauth/
 [Kritikos.Extensions.Options]: https://nuget.kritikos.io/packages/Kritikos.Extensions.Options
+[RFC 5737]: https://www.rfc-editor.org/rfc/rfc5737
 [RFC 9457]: https://www.rfc-editor.org/rfc/rfc9457
 [Spectral]: https://github.com/stoplightio/spectral
 [Traefik]: https://traefik.io/

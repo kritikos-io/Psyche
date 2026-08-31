@@ -22,7 +22,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 /// deliberately not mapped here. Traefik must not attach its <c>forwardAuth</c> middleware to the router that
 /// exposes these routes: the challenge endpoint would then require the session it exists to establish.
 /// </remarks>
-public static class SessionEndpoints
+internal static class SessionEndpoints
 {
   private const string ReturnUrlQueryParameter = "rd";
   private const string ForbiddenTitle = "Forbidden";
@@ -64,7 +64,21 @@ public static class SessionEndpoints
     return endpoints;
   }
 
-  private static Results<ChallengeHttpResult, ProblemHttpResult> StartSession(
+  /// <summary>
+  /// Begins an interactive sign-in and returns the caller to the URL named by the <c>rd</c> query parameter.
+  /// </summary>
+  /// <remarks>
+  /// The return URL is validated here independently of the verification hop that composed it. A value that fails
+  /// validation is neither echoed back nor redirected to: the caller falls back to the configured default return
+  /// URL, or receives <c>403</c> when none is set.
+  /// </remarks>
+  /// <param name="context">The request carrying the candidate return URL.</param>
+  /// <param name="psycheOptions">The settings the return URL is validated against.</param>
+  /// <param name="environment">Distinguishes development, where loopback origins are permitted.</param>
+  /// <param name="loggerFactory">Supplies the logger for this endpoint.</param>
+  /// <param name="cancellationToken">Abandons the challenge when the caller disconnects.</param>
+  /// <returns>A challenge against the authority, or <c>403</c> when no return URL survives validation.</returns>
+  public static Results<ChallengeHttpResult, ProblemHttpResult> StartSession(
     HttpContext context,
     IOptions<PsycheOptions> psycheOptions,
     IHostEnvironment environment,
@@ -103,7 +117,16 @@ public static class SessionEndpoints
     return TypedResults.Challenge(properties, [OpenIdConnectDefaults.AuthenticationScheme]);
   }
 
-  private static SignOutHttpResult EndSession(CancellationToken cancellationToken)
+  /// <summary>
+  /// Signs the caller out of the local session and of the authority.
+  /// </summary>
+  /// <remarks>
+  /// The authority is signed out of as well, because a local sign-out alone leaves its session intact and the next
+  /// sign-in would be satisfied silently.
+  /// </remarks>
+  /// <param name="cancellationToken">Abandons the sign-out when the caller disconnects.</param>
+  /// <returns>A sign-out across both the cookie and the OpenID Connect schemes.</returns>
+  public static SignOutHttpResult EndSession(CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();
 
@@ -111,7 +134,18 @@ public static class SessionEndpoints
       [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]);
   }
 
-  private static Ok<SessionInfo> GetSession(
+  /// <summary>
+  /// Reports the subject, e-mail address and group memberships of the authenticated caller.
+  /// </summary>
+  /// <remarks>
+  /// Accepts either the session cookie or a bearer token. An anonymous caller receives <c>401</c> rather than a
+  /// redirect to the authority, so the endpoint stays usable as a probe.
+  /// </remarks>
+  /// <param name="context">The request carrying the authenticated principal.</param>
+  /// <param name="psycheOptions">Names the claims the response is projected from.</param>
+  /// <param name="cancellationToken">Abandons the response when the caller disconnects.</param>
+  /// <returns>The authenticated session.</returns>
+  public static Ok<SessionInfo> GetSession(
     HttpContext context,
     IOptions<PsycheOptions> psycheOptions,
     CancellationToken cancellationToken)

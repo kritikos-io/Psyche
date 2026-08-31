@@ -24,7 +24,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 /// Traefik admits the original request on <em>any</em> 2xx, so no path here may return a success status without an
 /// affirmative authorization result. Every other outcome is a redirect, a 401 or a 403.
 /// </remarks>
-public static class VerifyEndpoints
+internal static class VerifyEndpoints
 {
   private const string GroupQueryParameter = "group";
 
@@ -62,7 +62,22 @@ public static class VerifyEndpoints
     return endpoints;
   }
 
-  private static async Task<Results<NoContent, RedirectHttpResult, ProblemHttpResult>> VerifyAsync(
+  /// <summary>
+  /// Decides whether the proxy may admit the request described by the <c>X-Forwarded-*</c> headers.
+  /// </summary>
+  /// <remarks>
+  /// Answers <c>204</c> with the identity headers attached when the caller holds the group named by the <c>group</c>
+  /// query parameter, <c>302</c> to the challenge endpoint when an interactive caller has no session, and <c>401</c>
+  /// or <c>403</c> otherwise. No other outcome returns a 2xx.
+  /// </remarks>
+  /// <param name="context">The request being verified.</param>
+  /// <param name="parser">Reconstructs the original request from the forwarded headers.</param>
+  /// <param name="authorization">Evaluates the group requirement against the caller.</param>
+  /// <param name="psycheOptions">The verification settings.</param>
+  /// <param name="loggerFactory">Supplies the logger for this endpoint.</param>
+  /// <param name="cancellationToken">Abandons the decision when the proxy disconnects.</param>
+  /// <returns>The authorization decision, as a status the proxy understands.</returns>
+  public static async Task<Results<NoContent, RedirectHttpResult, ProblemHttpResult>> VerifyAsync(
     HttpContext context,
     ForwardedRequestParser parser,
     IAuthorizationService authorization,

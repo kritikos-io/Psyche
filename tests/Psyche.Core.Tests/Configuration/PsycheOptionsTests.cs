@@ -37,6 +37,7 @@ public class PsycheOptionsTests
   [Arguments(nameof(PsycheOptions.PublicOrigin))]
   [Arguments(nameof(PsycheOptions.ClientId))]
   [Arguments(nameof(PsycheOptions.ClientSecret))]
+  [Arguments(nameof(PsycheOptions.Audience))]
   [Arguments(nameof(PsycheOptions.GroupsClaim))]
   [Arguments(nameof(PsycheOptions.NameClaim))]
   [Arguments(nameof(PsycheOptions.EmailClaim))]
@@ -141,13 +142,57 @@ public class PsycheOptionsTests
   [Arguments("app.example.com#top")]
   [Arguments("user@app.example.com")]
   [Arguments("app.example.com\\evil")]
+  [Arguments("*")]
+  [Arguments("*.com")]
+  [Arguments("**.example.com")]
+  [Arguments("a*.example.com")]
   [Arguments(" ")]
-  public async Task Validate_AllowedHostsEntryThatIsNotABareHostname_ReportsAFailure(string value)
+  public async Task Validate_AllowedHostsEntryThatIsNeitherABareHostnameNorAWildcard_ReportsAFailure(string value)
   {
     var options = CreateValid();
     options.AllowedHosts = ["auth.example.com", value];
 
     await AssertFailsOn(options, nameof(PsycheOptions.AllowedHosts));
+  }
+
+  [Test]
+  public async Task Validate_WildcardAllowedHostCoveringEveryOrigin_ReportsNoFailure()
+  {
+    var options = CreateValid();
+    options.AllowedHosts = ["*.example.com"];
+
+    await AssertNoFailure(options);
+  }
+
+  [Test]
+  public async Task Validate_WildcardAllowedHostAlongsideAnExactOne_ReportsNoFailure()
+  {
+    var options = CreateValid();
+    options.AllowedHosts = ["auth.example.com", "*.example.com"];
+
+    await AssertNoFailure(options);
+  }
+
+  [Test]
+  public async Task Validate_WildcardAllowedHostOutsideTheCookieDomain_ReportsAFailure()
+  {
+    var options = CreateValid();
+    options.AllowedHosts = ["auth.example.com", "*.other.test"];
+    options.DefaultReturnUrl = null;
+
+    await AssertFailsOn(options, nameof(PsycheOptions.CookieDomain));
+  }
+
+  [Test]
+  public async Task Validate_WildcardAllowedHostWithoutACookieDomain_ReportsAFailure()
+  {
+    // A host-only cookie reaches nothing but the public origin, so a wildcard cannot be honoured.
+    var options = CreateValid();
+    options.AllowedHosts = ["*.example.com"];
+    options.CookieDomain = null;
+    options.DefaultReturnUrl = null;
+
+    await AssertFailsOn(options, nameof(PsycheOptions.CookieDomain));
   }
 
   [Test]
@@ -309,6 +354,7 @@ public class PsycheOptionsTests
     PublicOrigin = new Uri("https://auth.example.com"),
     ClientId = "psyche",
     ClientSecret = "secret",
+    Audience = "psyche-api",
     AllowedHosts = ["auth.example.com", "app.example.com"],
     DefaultReturnUrl = new Uri("https://app.example.com/"),
     TrustedProxies = ["10.0.0.0/24"],

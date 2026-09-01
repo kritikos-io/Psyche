@@ -1,6 +1,9 @@
 namespace Kritikos.Psyche.Tests.Endpoints;
 
 using System.Net;
+using System.Net.Http.Json;
+
+using Kritikos.Psyche.Endpoints;
 
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -130,6 +133,25 @@ public class SessionEndpointTests
     await Assert.That(body.Contains("subject-1", StringComparison.Ordinal)).IsTrue();
     await Assert.That(body.Contains("ada@example.com", StringComparison.Ordinal)).IsTrue();
     await Assert.That(body.Contains("psyche-admins", StringComparison.Ordinal)).IsTrue();
+  }
+
+  [Test]
+  public async Task GetSession_GroupsInOneJsonArrayClaim_ReportsThemAsTheAuthorizerReadsThem()
+  {
+    // This endpoint exists to diagnose membership, so it must not report a shape the group check disagrees with.
+    using var client = Factory.CreateProbeClient();
+    using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(SessionPath, UriKind.Relative));
+    request.Headers.TryAddWithoutValidation(TestAuthenticationHandler.AuthenticatedHeader, "true");
+    request.Headers.TryAddWithoutValidation(TestAuthenticationHandler.SubjectHeader, "subject-1");
+    request.Headers.TryAddWithoutValidation(
+      TestAuthenticationHandler.GroupsJsonHeader,
+      """["psyche-admins","readers"]""");
+
+    using var response = await client.SendAsync(request);
+    var session = await response.Content.ReadFromJsonAsync<SessionInfo>();
+
+    await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+    await Assert.That(session?.Groups).IsEquivalentTo(["psyche-admins", "readers"]);
   }
 
   [Test]

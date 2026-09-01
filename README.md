@@ -154,21 +154,21 @@ Every setting binds from `appsettings.json` and is overridable by environment va
 | `Psyche:PublicOrigin` | `Psyche__PublicOrigin` | _placeholder_ | Psyche's own externally reachable origin. A bare origin carrying neither path nor query; its host must appear in `Psyche:AllowedHosts`. |
 | `Psyche:ClientId` | `Psyche__ClientId` | _placeholder_ | Client identifier used for the interactive redirect flow. |
 | `Psyche:ClientSecret` | `Psyche__ClientSecret` | _placeholder_ | Client secret for the interactive redirect flow. Supply it from the environment or a secret store; never commit it. |
-| `Psyche:Audience` | `Psyche__Audience` | `null` | Audience expected on bearer tokens. When unset, audience validation is **disabled** and every token the authority issued is accepted; this is logged at startup. |
+| `Psyche:Audience` | `Psyche__Audience` | _placeholder_ | Audience every bearer token must carry. Mandatory: an unvalidated audience accepts every token the authority ever issued, including one minted for an unrelated client. |
 | `Psyche:Scopes` | `Psyche__Scopes__0` | `[]` | Scopes requested in addition to `openid`, `profile`, and `email`. |
-| `Psyche:GroupsClaim` | `Psyche__GroupsClaim` | `groups` | Claim type inspected for group membership. |
+| `Psyche:GroupsClaim` | `Psyche__GroupsClaim` | `groups` | Claim type inspected for group membership. Both shapes a generic authority emits are understood: one claim per group, and a single claim whose value is a JSON array. |
 | `Psyche:NameClaim` | `Psyche__NameClaim` | `preferred_username` | Claim projected into `X-Forwarded-User`. |
 | `Psyche:EmailClaim` | `Psyche__EmailClaim` | `email` | Claim projected into `X-Forwarded-Email`. |
-| `Psyche:AllowedHosts` | `Psyche__AllowedHosts__0` | _placeholder, at least one_ | Bare hostnames Psyche is willing to reconstruct a return URL for. A forwarded host outside this list is denied. |
+| `Psyche:AllowedHosts` | `Psyche__AllowedHosts__0` | _placeholder, at least one_ | Hosts Psyche is willing to reconstruct a return URL for, each either a bare hostname or a `*.example.com` wildcard. A wildcard spans exactly one label, as in a TLS certificate, so `a.b.example.com` needs an entry of its own; it must be anchored to at least two labels, so `*.com` is rejected; and it does not cover its own apex. A forwarded host matching no entry is denied. |
 | `Psyche:DefaultReturnUrl` | `Psyche__DefaultReturnUrl` | `null` | Landing URL used when a return URL cannot be reconstructed or fails validation. Its host must be listed in `Psyche:AllowedHosts`. When unset, that case is a `403`. |
 | `Psyche:TrustedProxies` | `Psyche__TrustedProxies__0` | _placeholder, at least one_ | Addresses or CIDR ranges permitted to call the verification endpoint, matched against the connection's remote address. |
 | `Psyche:CookieName` | `Psyche__CookieName` | `__Secure-Psyche.Session` | Name of the session cookie. |
-| `Psyche:CookieDomain` | `Psyche__CookieDomain` | `null` | Domain the session cookie is scoped to. Required unless `Psyche:AllowedHosts` contains exactly the host of `Psyche:PublicOrigin`, and it must be a parent domain of every allowed host. |
+| `Psyche:CookieDomain` | `Psyche__CookieDomain` | `null` | Domain the session cookie is scoped to. Required unless `Psyche:AllowedHosts` contains exactly the host of `Psyche:PublicOrigin`, and it must be a parent domain of every allowed host — of the anchor domain, for a wildcard entry. A wildcard entry therefore cannot be combined with a host-only cookie. |
 | `Psyche:SessionLifetime` | `Psyche__SessionLifetime` | `08:00:00` | How long an authenticated session remains valid. |
 | `Psyche:DataProtectionKeyPath` | `Psyche__DataProtectionKeyPath` | `null` | Directory holding the persisted data-protection key ring. When unset the key ring is ephemeral and every restart invalidates every session; this is logged at startup. |
 
 > [!IMPORTANT]
-> The settings marked _placeholder_ carry values in `appsettings.json` that exist solely so `dotnet build` can start the host long enough to emit the OpenAPI document. They resolve to nothing: the hostnames sit under the reserved `.invalid` TLD and the trusted proxy is a documentation-only address from [RFC 5737]. Every deployment must override all six. A deployment that does not override them starts, but denies every request — its callers are untrusted, its forwarded hosts disallowed, and its authority undiscoverable — so the failure surfaces in the logs rather than at startup.
+> The settings marked _placeholder_ carry values in `appsettings.json` that exist solely so `dotnet build` can start the host long enough to emit the OpenAPI document. They resolve to nothing: the hostnames sit under the reserved `.invalid` TLD and the trusted proxy is a documentation-only address from [RFC 5737]. Every deployment must override all seven. A deployment that does not override them starts, but denies every request — its callers are untrusted, its forwarded hosts disallowed, and its authority undiscoverable — so the failure surfaces in the logs rather than at startup.
 
 > [!IMPORTANT]
 > `Psyche:CookieDomain` is the key whose omission produces an infinite redirect loop rather than an error: the session cookie is written on the host of `Psyche:PublicOrigin` yet must be presented on the host of every protected service. Startup validation enforces it, so a misconfiguration fails fast instead of looping in a browser.
@@ -187,8 +187,11 @@ Every setting binds from `appsettings.json` and is overridable by environment va
 > [!WARNING]
 > Traefik's `authResponseHeaders` delete-and-replace only matches the canonical header form, so `X_Forwarded_User` or `X.Forwarded.User` can survive as aliases. On **Traefik v3.7+** set the entry point's `aliasHeadersStrategy: delete` to drop them. On earlier minors, `authResponseHeadersRegex: "^X-Forwarded-(User|Email|Groups)$"` narrows the copied set but does not address aliasing — upstream services should read only the canonical names.
 
+> [!WARNING]
+> `Psyche:Audience` must name a value the authority actually emits in `aud`, which is **not** the client identifier on most providers. Keycloak in particular states that "the frontend client itself is not automatically added to the access token audience" — the client lands in `azp`, and `aud` holds only what an *Audience* or *Audience Resolve* protocol mapper puts there. Setting `Psyche:Audience` to the client id without adding that mapper rejects every bearer token. Configure a hardcoded *Audience* mapper on a client scope and set this to the same value.
+
 > [!NOTE]
-> `Psyche:Audience` and `Psyche:DataProtectionKeyPath` are both optional and both weaken a deployment when omitted. Each emits a startup warning rather than failing, so check the logs of a first deployment.
+> `Psyche:DataProtectionKeyPath` is optional and weakens a deployment when omitted, emitting a startup warning rather than failing. Check the logs of a first deployment.
 
 ## Building
 

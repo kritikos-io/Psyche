@@ -1,6 +1,5 @@
 namespace Kritikos.Psyche.Core.Configuration;
 
-using System.Buffers;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
 
@@ -11,9 +10,6 @@ using Kritikos.Extensions.Options.Contracts;
 /// </summary>
 public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
 {
-  // A bare host must carry no scheme, port, path, query, fragment, or userinfo.
-  private static readonly SearchValues<char> HostDelimiters = SearchValues.Create("/\\:?#@");
-
   /// <inheritdoc />
   public static string Location => "Psyche";
 
@@ -47,9 +43,15 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
   public required string ClientSecret { get; set; }
 
   /// <summary>
-  /// Gets or sets the audience expected on bearer tokens, or <see langword="null"/> to disable audience validation.
+  /// Gets or sets the audience every bearer token must carry.
   /// </summary>
-  public string? Audience { get; set; }
+  /// <remarks>
+  /// Mandatory, because an unvalidated audience accepts every token the authority ever issued, including one
+  /// minted for an unrelated client. Providers rarely place the client identifier in <c>aud</c> on their own, so
+  /// this usually names a value the authority has been configured to emit rather than <see cref="ClientId"/>.
+  /// </remarks>
+  [Required]
+  public required string Audience { get; set; }
 
   /// <summary>
   /// Gets or sets the scopes requested in addition to <c>openid</c>, <c>profile</c> and <c>email</c>.
@@ -75,7 +77,8 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
   public string EmailClaim { get; set; } = "email";
 
   /// <summary>
-  /// Gets or sets the bare hostnames Psyche is willing to reconstruct a return URL for.
+  /// Gets or sets the hosts Psyche is willing to reconstruct a return URL for, each either a bare hostname or a
+  /// <c>*.example.com</c> wildcard covering every host one label below that domain.
   /// </summary>
   [MinLength(1)]
   public IReadOnlyList<string> AllowedHosts { get; set; } = [];
@@ -137,15 +140,15 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
 
     foreach (var host in AllowedHosts)
     {
-      if (!IsBareHost(host))
+      if (!HostPattern.IsValid(host))
       {
         results.Add(new ValidationResult(
-          $"{nameof(AllowedHosts)} entry '{host}' is not a bare hostname.",
+          $"{nameof(AllowedHosts)} entry '{host}' is neither a bare hostname nor a '*.example.com' wildcard.",
           [nameof(AllowedHosts)]));
       }
     }
 
-    if (PublicOrigin.IsAbsoluteUri && !ContainsHost(AllowedHosts, PublicOrigin.Host))
+    if (PublicOrigin.IsAbsoluteUri && !HostPattern.MatchesAny(AllowedHosts, PublicOrigin.Host))
     {
       results.Add(new ValidationResult(
         $"The host of {nameof(PublicOrigin)} must be listed in {nameof(AllowedHosts)}.",
@@ -195,11 +198,6 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
     }
   }
 
-  private static bool IsBareHost(string value)
-    => !string.IsNullOrWhiteSpace(value)
-      && value.AsSpan().IndexOfAny(HostDelimiters) < 0
-      && Uri.CheckHostName(value) != UriHostNameType.Unknown;
-
   private static bool ContainsHost(IReadOnlyList<string> hosts, string host)
     => hosts.Contains(host, StringComparer.OrdinalIgnoreCase);
 
@@ -210,19 +208,10 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
   {
     var normalised = domain.TrimStart('.');
 
-    if (normalised.Length == 0 || host.Length == 0)
-    {
-      return false;
-    }
-
-    if (string.Equals(normalised, host, StringComparison.OrdinalIgnoreCase))
-    {
-      return true;
-    }
-
-    return host.Length > normalised.Length + 1
-      && host.EndsWith(normalised, StringComparison.OrdinalIgnoreCase)
-      && host[host.Length - normalised.Length - 1] == '.';
+    return normalised.Length != 0
+      && host.Length != 0
+      && (string.Equals(normalised, host, StringComparison.OrdinalIgnoreCase)
+        || HostPattern.IsSubdomainOf(normalised, host));
   }
 
   private void ValidateDefaultReturnUrl(List<ValidationResult> results)
@@ -240,7 +229,7 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
       return;
     }
 
-    if (!ContainsHost(AllowedHosts, returnUrl.Host))
+    if (!HostPattern.MatchesAny(AllowedHosts, returnUrl.Host))
     {
       results.Add(new ValidationResult(
         $"The host of {nameof(DefaultReturnUrl)} must be listed in {nameof(AllowedHosts)}.",
@@ -254,6 +243,8 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
 
     if (CookieDomain is null)
     {
+      // Deliberately an exact match: a host-only cookie reaches nothing but the public origin, so a wildcard
+      // entry here promises a reach the cookie cannot deliver.
       if (AllowedHosts.Count != 1 || !ContainsHost(AllowedHosts, publicHost))
       {
         results.Add(new ValidationResult(
@@ -273,7 +264,7 @@ public sealed class PsycheOptions : IOptionsDefinition, IValidatableObject
 
     foreach (var host in AllowedHosts)
     {
-      if (!IsDomainMatch(CookieDomain, host))
+      if (!IsDomainMatch(CookieDomain, HostPattern.DomainOf(host)))
       {
         results.Add(new ValidationResult(
           $"{nameof(CookieDomain)} must be a parent domain of {nameof(AllowedHosts)} entry '{host}'.",

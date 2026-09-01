@@ -3,6 +3,7 @@ namespace Kritikos.Psyche.Endpoints;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 
+using Kritikos.Psyche.Core.Authorization;
 using Kritikos.Psyche.Core.Configuration;
 using Kritikos.Psyche.Core.Diagnostics;
 
@@ -159,10 +160,12 @@ internal static class SessionEndpoints
       ?? principal.FindFirstValue(ClaimTypes.NameIdentifier)
       ?? string.Empty;
 
+    // Read through the same reader the authorization handler uses, so a provider that packs its groups
+    // into one JSON-array claim is reported as the groups that are actually enforced.
     return TypedResults.Ok(new SessionInfo(
       subject,
       principal.FindFirstValue(options.EmailClaim),
-      [.. principal.FindAll(options.GroupsClaim).Select(claim => claim.Value)]));
+      GroupClaims.Enumerate(principal, options.GroupsClaim)));
   }
 
   private static bool TryValidateReturnUrl(
@@ -186,8 +189,8 @@ internal static class SessionEndpoints
       return false;
     }
 
-    // Uri.Host carries no port, so this is the exact comparison the parser applies to the forwarded host.
-    if (!options.AllowedHosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase))
+    // Uri.Host carries no port, so this is the same comparison the parser applies to the forwarded host.
+    if (!HostPattern.MatchesAny(options.AllowedHosts, uri.Host))
     {
       return false;
     }

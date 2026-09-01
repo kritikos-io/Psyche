@@ -431,7 +431,42 @@ public class ForwardedRequestParserTests
     await Assert.That(result.Request?.ClientAddress).IsNull();
   }
 
+  [Test]
+  public async Task Parse_HostCoveredByAWildcardAllowedHost_Succeeds()
+  {
+    var context = CreateContext(host: ProtectedHost);
+
+    var result = CreateWildcardParser().Parse(context);
+
+    await Assert.That(result.IsSuccess).IsTrue();
+    await Assert.That(result.Request?.Host.Host).IsEqualTo(ProtectedHost);
+  }
+
+  // A wildcard spans one label only, so in order: the apex it is anchored to, a host two labels below it, and
+  // a sibling sharing the suffix without a label boundary.
+  [Test]
+  [Arguments("example.com")]
+  [Arguments("a.b.example.com")]
+  [Arguments("notexample.com")]
+  public async Task Parse_HostOutsideAWildcardAllowedHost_FailsClosed(string value)
+  {
+    var context = CreateContext(host: value);
+
+    var result = CreateWildcardParser().Parse(context);
+
+    await Assert.That(result.IsSuccess).IsFalse();
+    await Assert.That(result.Error).IsEqualTo(ForwardedRequestError.DisallowedHost);
+  }
+
   private static ForwardedRequestParser CreateParser() => new(Options.Create(CreateOptions()));
+
+  private static ForwardedRequestParser CreateWildcardParser()
+  {
+    var options = CreateOptions();
+    options.AllowedHosts = ["*.example.com"];
+
+    return new ForwardedRequestParser(Options.Create(options));
+  }
 
   private static PsycheOptions CreateOptions() => new()
   {
@@ -439,6 +474,7 @@ public class ForwardedRequestParserTests
     PublicOrigin = new Uri("https://auth.example.com"),
     ClientId = "psyche",
     ClientSecret = "secret",
+    Audience = "psyche-api",
     AllowedHosts = ["auth.example.com", ProtectedHost, "example.com"],
     TrustedProxies = ["10.0.0.0/24"],
     CookieDomain = "example.com",

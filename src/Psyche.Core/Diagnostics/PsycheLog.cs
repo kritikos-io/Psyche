@@ -105,16 +105,6 @@ internal static partial class PsycheLog
   public static partial void KeyRingNotPersisted(this ILogger logger);
 
   /// <summary>
-  /// Logs that token audience validation has been switched off.
-  /// </summary>
-  /// <param name="logger">The logger.</param>
-  [LoggerMessage(
-    EventId = 1008,
-    Level = LogLevel.Warning,
-    Message = "Audience validation is disabled; tokens issued for any audience will be accepted.")]
-  public static partial void AudienceValidationDisabled(this ILogger logger);
-
-  /// <summary>
   /// Logs rejection of a sign-in return URL that is not an allowed destination.
   /// </summary>
   /// <param name="logger">The logger.</param>

@@ -234,9 +234,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
       ValidateIssuer = true,
       ValidateIssuerSigningKey = true,
       ValidateLifetime = true,
-
-      // Stated in both directions: an unvalidated audience accepts every token the authority issued.
-      ValidateAudience = psyche.Audience is not null,
+      ValidateAudience = true,
       ValidAudience = psyche.Audience,
       RequireSignedTokens = true,
       RequireExpirationTime = true,
@@ -290,11 +288,6 @@ app.Lifetime.ApplicationStarted.Register(() =>
   if (string.IsNullOrWhiteSpace(startupOptions.DataProtectionKeyPath))
   {
     startupLogger.KeyRingNotPersisted();
-  }
-
-  if (startupOptions.Audience is null)
-  {
-    startupLogger.AudienceValidationDisabled();
   }
 });
 

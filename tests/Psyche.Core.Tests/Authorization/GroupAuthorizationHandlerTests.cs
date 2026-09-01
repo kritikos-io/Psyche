@@ -164,6 +164,7 @@ public class GroupAuthorizationHandlerTests
     PublicOrigin = new Uri("https://auth.example.com"),
     ClientId = "psyche",
     ClientSecret = "secret",
+    Audience = "psyche-api",
     GroupsClaim = groupsClaim,
     AllowedHosts = ["auth.example.com"],
     TrustedProxies = ["10.0.0.0/24"],

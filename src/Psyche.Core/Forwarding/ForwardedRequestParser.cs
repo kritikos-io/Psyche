@@ -278,8 +278,7 @@ public sealed class ForwardedRequestParser
     return [.. networks];
   }
 
-  private bool IsAllowedHost(string host)
-    => options.AllowedHosts.Contains(host, StringComparer.OrdinalIgnoreCase);
+  private bool IsAllowedHost(string host) => HostPattern.MatchesAny(options.AllowedHosts, host);
 
   private bool IsTrustedPeer(IPAddress? address)
   {

@@ -14,7 +14,9 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 /// Hosts the real <c>Program</c> in memory. Configuration is supplied in full so start-up validation
 /// succeeds, and the authority is replaced by a static discovery document so no test reaches the network.
 /// </summary>
-public sealed class PsycheApplicationFactory : WebApplicationFactory<Program>
+/// <param name="settingOverrides">Keys layered over the defaults, a null value clearing the default.</param>
+public sealed class PsycheApplicationFactory(IReadOnlyDictionary<string, string?> settingOverrides)
+  : WebApplicationFactory<Program>
 {
   /// <summary>Origin the service publishes itself on.</summary>
   public const string PublicOrigin = "https://auth.example.com";
@@ -49,6 +51,16 @@ public sealed class PsycheApplicationFactory : WebApplicationFactory<Program>
   /// <summary>Redirect URI the authority is asked to return to.</summary>
   public const string RedirectUri = "https://auth.example.com/signin-oidc";
 
+  private readonly IReadOnlyDictionary<string, string?> overrides = settingOverrides;
+
+  /// <summary>
+  /// Initializes a new instance of the <see cref="PsycheApplicationFactory"/> class on the default deployment.
+  /// </summary>
+  public PsycheApplicationFactory()
+    : this(new Dictionary<string, string?>(StringComparer.Ordinal))
+  {
+  }
+
   /// <summary>
   /// Creates a client that reports every redirect rather than following it, so a challenge can be inspected.
   /// </summary>
@@ -68,7 +80,9 @@ public sealed class PsycheApplicationFactory : WebApplicationFactory<Program>
     // Production keeps the host at its strictest: HTTPS metadata is required and the return-url validator
     // refuses plain HTTP, matching how the service is actually deployed.
     builder.UseEnvironment("Production");
-    builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(Settings()));
+    builder.ConfigureAppConfiguration(configuration => configuration
+      .AddInMemoryCollection(Settings())
+      .AddInMemoryCollection(overrides));
 
     builder.ConfigureServices(services =>
     {
@@ -103,6 +117,7 @@ public sealed class PsycheApplicationFactory : WebApplicationFactory<Program>
     ["Psyche:PublicOrigin"] = PublicOrigin,
     ["Psyche:ClientId"] = ClientId,
     ["Psyche:ClientSecret"] = "client-secret",
+    ["Psyche:Audience"] = "psyche-api",
     ["Psyche:GroupsClaim"] = "groups",
     ["Psyche:NameClaim"] = "preferred_username",
     ["Psyche:EmailClaim"] = "email",
